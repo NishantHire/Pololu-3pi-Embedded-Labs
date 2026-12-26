@@ -1,0 +1,8 @@
+// Simple data type storing a number.
+
+syntax = "proto3";
+
+message ProtoAdas {
+    int32 value = 1;
+}
+

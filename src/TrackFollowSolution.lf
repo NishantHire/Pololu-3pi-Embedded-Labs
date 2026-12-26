@@ -1,0 +1,339 @@
+target C {
+  platform: {
+    name: "rp2040",
+    board: "pololu_3pi_2040_robot"
+  },
+  single-threaded: true
+}
+
+import Line, Motors, Display from <pololu-3pi-c>
+
+preamble {=
+  #include <stdio.h>
+  #include <math.h>
+
+  // Normal track-following settings.
+  #define BASE_POWER 0.10f
+  #define TURN_GAIN 0.045f
+
+  #define MIN_POWER 0.00f
+  #define MAX_POWER 0.16f
+
+  // Sharp-turn settings.
+  #define SHARP_ERROR 1.25f
+  #define SHARP_FORWARD_POWER 0.14f
+  #define SHARP_REVERSE_POWER -0.04f
+
+  // Minimum combined reading indicating that
+  // part of the dark track is still visible.
+  #define MIN_TRACK_SUM 300.0f
+
+  // 24 samples at 50 ms is approximately 1.2 seconds.
+  #define LOST_LIMIT 24
+
+  static float clamp_power(
+      float value,
+      float minimum,
+      float maximum
+  ) {
+    if (value < minimum) {
+      return minimum;
+    }
+
+    if (value > maximum) {
+      return maximum;
+    }
+
+    return value;
+  }
+=}
+
+main reactor {
+  line = new Line()
+  motors = new Motors()
+  display = new Display()
+
+  // Read the sensors every 50 milliseconds.
+  timer sample(0, 50 ms)
+
+  // Calibrate for 10 seconds.
+  timer calibration_seconds(0, 1 s)
+  timer calibration_done(10 s)
+
+  state calibration_count: int = 0
+  state calibrated: bool = false
+  state stopped: bool = false
+
+  // -1 means left, 0 means unknown and 1 means right.
+  state last_direction: int = 0
+
+  state lost_count: int = 0
+  state has_seen_track: bool = false
+
+  reaction(startup) ->
+      motors.left_power,
+      motors.right_power,
+      display.line0,
+      display.line1,
+      display.line2 {=
+
+    lf_set(motors.left_power, 0.0f);
+    lf_set(motors.right_power, 0.0f);
+
+    lf_set(display.line0, "CALIBRATING");
+    lf_set(display.line1, "Move over black");
+    lf_set(display.line2, "and white areas");
+  =}
+
+  reaction(sample) -> line.trigger {=
+    lf_set(line.trigger, true);
+  =}
+
+  reaction(calibration_seconds) -> display.line3 {=
+    static char timer_text[17];
+
+    if (self->calibration_count < 10) {
+      snprintf(
+          timer_text,
+          sizeof(timer_text),
+          "Time: %d/10 s",
+          self->calibration_count
+      );
+
+      lf_set(display.line3, timer_text);
+      self->calibration_count++;
+    }
+  =}
+
+  reaction(calibration_done) ->
+      line.calibrate,
+      motors.left_power,
+      motors.right_power,
+      display.line0,
+      display.line1,
+      display.line2,
+      display.line3 {=
+
+    lf_set(line.calibrate, false);
+
+    self->calibrated = true;
+    self->stopped = false;
+    self->lost_count = 0;
+    self->has_seen_track = false;
+
+    lf_set(motors.left_power, BASE_POWER);
+    lf_set(motors.right_power, BASE_POWER);
+
+    lf_set(display.line0, "STRAIGHT");
+    lf_set(display.line1, "LOOKING TRACK");
+    lf_set(display.line2, "");
+    lf_set(display.line3, "FOLLOWING");
+  =}
+
+  reaction(line.reflect) ->
+      motors.left_power,
+      motors.right_power,
+      display.line0,
+      display.line1,
+      display.line2 {=
+
+    if (self->calibrated && !self->stopped) {
+      float sensor0 = line.reflect->value[0];
+      float sensor1 = line.reflect->value[1];
+      float sensor2 = line.reflect->value[2];
+      float sensor3 = line.reflect->value[3];
+      float sensor4 = line.reflect->value[4];
+
+      float total =
+          sensor0 +
+          sensor1 +
+          sensor2 +
+          sensor3 +
+          sensor4;
+
+      if (total >= MIN_TRACK_SUM) {
+        self->has_seen_track = true;
+        self->lost_count = 0;
+
+        /*
+         * Estimate the position of the dark track.
+         *
+         * Negative error: track is toward the left.
+         * Positive error: track is toward the right.
+         */
+        float weighted_position =
+            (-2.0f * sensor0) +
+            (-1.0f * sensor1) +
+            (0.0f * sensor2) +
+            (1.0f * sensor3) +
+            (2.0f * sensor4);
+
+        float error =
+            weighted_position / total;
+
+        static char error_text[17];
+
+        snprintf(
+            error_text,
+            sizeof(error_text),
+            "Error: %.2f",
+            error
+        );
+
+        lf_set(display.line2, error_text);
+
+        /*
+         * Large error means the track is under an
+         * outer sensor, so perform a pivot turn.
+         */
+        if (error >= SHARP_ERROR) {
+          self->last_direction = 1;
+
+          lf_set(
+              motors.left_power,
+              SHARP_FORWARD_POWER
+          );
+
+          lf_set(
+              motors.right_power,
+              SHARP_REVERSE_POWER
+          );
+
+          lf_set(display.line0, "RIGHT");
+          lf_set(display.line1, "SHARP TURN");
+        } else if (error <= -SHARP_ERROR) {
+          self->last_direction = -1;
+
+          lf_set(
+              motors.left_power,
+              SHARP_REVERSE_POWER
+          );
+
+          lf_set(
+              motors.right_power,
+              SHARP_FORWARD_POWER
+          );
+
+          lf_set(display.line0, "LEFT");
+          lf_set(display.line1, "SHARP TURN");
+        } else {
+          /*
+           * Use proportional steering for normal
+           * straight sections and smooth curves.
+           */
+          float correction =
+              TURN_GAIN * error;
+
+          float left_power =
+              BASE_POWER + correction;
+
+          float right_power =
+              BASE_POWER - correction;
+
+          left_power = clamp_power(
+              left_power,
+              MIN_POWER,
+              MAX_POWER
+          );
+
+          right_power = clamp_power(
+              right_power,
+              MIN_POWER,
+              MAX_POWER
+          );
+
+          lf_set(motors.left_power, left_power);
+          lf_set(motors.right_power, right_power);
+
+          if (error > 0.20f) {
+            self->last_direction = 1;
+
+            lf_set(display.line0, "RIGHT");
+            lf_set(display.line1, "REALIGNING");
+          } else if (error < -0.20f) {
+            self->last_direction = -1;
+
+            lf_set(display.line0, "LEFT");
+            lf_set(display.line1, "REALIGNING");
+          } else {
+            /*
+             * Do not reset last_direction here.
+             * It is needed if the track suddenly
+             * disappears during a sharp corner.
+             */
+            lf_set(display.line0, "STRAIGHT");
+            lf_set(display.line1, "ON TRACK");
+          }
+        }
+      } else {
+        // The dark track is not currently visible.
+        self->lost_count++;
+
+        if (!self->has_seen_track) {
+          /*
+           * If the robot starts away from the track,
+           * rotate slowly until it detects the track.
+           */
+          lf_set(motors.left_power, 0.06f);
+          lf_set(motors.right_power, -0.06f);
+
+          lf_set(display.line0, "SEARCHING");
+          lf_set(display.line1, "FOR TRACK");
+          lf_set(display.line2, "");
+        } else if (self->lost_count <= LOST_LIMIT) {
+          /*
+           * During a sharp corner, continue turning
+           * in the last known direction.
+           */
+          if (self->last_direction < 0) {
+            lf_set(
+                motors.left_power,
+                SHARP_REVERSE_POWER
+            );
+
+            lf_set(
+                motors.right_power,
+                SHARP_FORWARD_POWER
+            );
+
+            lf_set(display.line0, "LEFT");
+          } else if (self->last_direction > 0) {
+            lf_set(
+                motors.left_power,
+                SHARP_FORWARD_POWER
+            );
+
+            lf_set(
+                motors.right_power,
+                SHARP_REVERSE_POWER
+            );
+
+            lf_set(display.line0, "RIGHT");
+          } else {
+            /*
+             * No previous turn is known, so move
+             * forward slowly while searching.
+             */
+            lf_set(motors.left_power, 0.06f);
+            lf_set(motors.right_power, 0.06f);
+
+            lf_set(display.line0, "SEARCHING");
+          }
+
+          lf_set(display.line1, "TRACK LOST");
+          lf_set(display.line2, "");
+        } else {
+          // Track was not found, so assume it ended.
+          self->stopped = true;
+
+          lf_set(motors.left_power, 0.0f);
+          lf_set(motors.right_power, 0.0f);
+
+          lf_set(display.line0, "STOPPED");
+          lf_set(display.line1, "END OF TRACK");
+          lf_set(display.line2, "");
+        }
+      }
+    }
+  =}
+}
