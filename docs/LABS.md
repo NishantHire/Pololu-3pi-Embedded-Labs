@@ -1,6 +1,6 @@
 # Lab catalog
 
-Groups describe subject matter; they do not claim a particular course lab-number mapping.
+Earlier exercises are grouped by topic. Labs 7 and 8 are listed by their course numbers.
 
 ## Timers and reusable reactors
 
@@ -67,3 +67,26 @@ The integrated controller has ten modes: `CALIBRATING`, `CLIMBING`, `BACKING_UP`
 - Both motor-trim constants are currently zero.
 
 Motion can begin automatically after calibration. Use a controlled test surface and a way to stop and catch the robot.
+
+## Lab 7 Track following
+
+[TrackFollowSolution](../src/TrackFollowSolution.lf) calibrates five reflectance sensors on black and white surfaces for 10 seconds and samples them every 50 ms. It uses their weighted readings for proportional steering and pivots on sharp turns. If it loses a track it was following, it attempts to recover in the last known direction before stopping. The display shows the steering or recovery state.
+
+```sh
+make build APP=TrackFollowSolution
+```
+
+Follow the [firmware loading instructions](BUILD.md#flash-deliberately) to run it on the Pololu. Position the robot on a controlled test surface before calibration ends, since motion starts automatically.
+
+## Lab 8 Federated ADAS
+
+[ADASPolyglotSolution](../src/ADASPolyglotSolution.lf) is a host-side simulation. The Python Vision federate runs Faster R-CNN on image files. It sends an automatic brake request when a person detection has at least 90% confidence and its bounding-box center is within 30–70% of the image width. The C Braking federate handles automatic requests and simulated manual pedal events, and logs their lag separately. The message uses the [ProtoAdas schema](../src/ProtoAdas.proto).
+
+Follow the [Distributed CPS lab setup](https://www.lf-lang.org/embedded-lab/DistributedCPS.html) for the host compiler, Python dependencies, and sample images. Put the supplied `image_*.png` files in `data/` at the repository root. For a single-machine run, set the address in `federated reactor at ...` to `localhost`. From the repository root with the lab environment active, run:
+
+```sh
+lfc src/ADASPolyglotSolution.lf
+./bin/ADASPolyglotSolution
+```
+
+For the two-machine run, set the declaration to the RTI machine's reachable IP on both machines and rebuild. Start RTI and Braking on one machine and Vision on the other with the same federation ID. With the supplied test images, look for the automatic request on `image_10.png` and `source: assistant` on the Braking console. The lab also compares the logged manual and automatic lag with and without a 100 ms loopback delay.
