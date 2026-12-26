@@ -1,8 +1,8 @@
 # Pololu Embedded Systems Labs
 
-My embedded-systems lab implementations for the **Pololu 3pi+ 2040 robot**, using **Lingua Franca's C target** on the RP2040.
+My embedded-systems lab implementations in **Lingua Franca**, covering RP2040 firmware for the **Pololu 3pi+ 2040 robot** and a host-side federated ADAS simulation in Python and C.
 
-The repository contains **17 lab programs and two local library reactors**, alongside the original examples and development environment. The work progresses from timers and GPIO to interrupts, sensor feedback, modal motion control, and hill climbing.
+The repository contains **19 lab programs and two local library reactors**. The labs progress from GPIO, timers, and interrupts to sensor feedback, motion control, track following, and distributed execution.
 
 ## Explore the code
 
@@ -14,6 +14,8 @@ The repository contains **17 lab programs and two local library reactors**, alon
 | Sensor processing | Accelerometer-based pitch and roll |
 | Robot motion | Drive/stop modes, encoder distance, square driving, and bump recovery |
 | Hill climbing | Line calibration, edge recovery, roll correction, turnaround, descent, and stopping |
+| [Lab 7 · Track following](docs/LABS.md#lab-7-track-following) | Weighted reflectance steering, pivot turns, and lost-track recovery on the Pololu robot |
+| [Lab 8 · Federated ADAS](docs/LABS.md#lab-8-federated-adas) | Python pedestrian detection and C brake-event handling connected by Protocol Buffers |
 
 - [Lab catalog](docs/LABS.md): source links and actual behavior.
 - [Build and flash](docs/BUILD.md): setup and commands.
@@ -38,10 +40,10 @@ Host tests need Python 3 and a host C compiler. Firmware builds additionally nee
 
 ```bash
 make build APP=HillClimbSolution
-make build-all
+make build APP=TrackFollowSolution
 ```
 
-These commands compile; flashing is a separate step.
+These commands compile the robot firmware. See [Build and flash](docs/BUILD.md#flash-deliberately) for loading it onto the robot. Lab 8 runs on a host computer and has [separate setup and run instructions](docs/LABS.md#lab-8-federated-adas).
 
 ## Hill-climbing controller
 
@@ -66,7 +68,7 @@ flowchart TD
 
 `make test` compiles the **actual C math extracted from the LF sources**, checking tilt calculations and clamping with 17 numerical assertions. It does not compile LF or validate scheduling, sensor calibration, or motor behavior.
 
-On November 19, 2026, all 17 lab programs compiled on my Mac with `lfc 0.13.0`, and the host tests passed all 17 numerical assertions. The Nix lockfile used for that build is now committed. See [Validation](docs/VALIDATION.md) for the recorded tool versions and test scope.
+On November 19, 2026, the 17 programs in the repository at the time compiled on my Mac with `lfc 0.13.0`, and the host tests passed all 17 numerical assertions. The Nix lockfile used for that build is now committed. See [Validation](docs/VALIDATION.md) for the recorded tool versions and test scope.
 
 I previously exercised the hill-climb program on my physical robot. A fresh recorded hardware demonstration is still pending. No exact turn accuracy or measured timing guarantee is claimed.
 
