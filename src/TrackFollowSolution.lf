@@ -53,30 +53,22 @@ main reactor {
   motors = new Motors()
   display = new Display()
 
-  // Read the sensors every 50 milliseconds.
-  timer sample(0, 50 ms)
+  timer sample(0, 50 ms)             // Read the sensors every 50 milliseconds.
 
-  // Calibrate for 10 seconds.
-  timer calibration_seconds(0, 1 s)
+  timer calibration_seconds(0, 1 s)  // Calibrate for 10 seconds.
   timer calibration_done(10 s)
 
   state calibration_count: int = 0
   state calibrated: bool = false
   state stopped: bool = false
 
-  // -1 means left, 0 means unknown and 1 means right.
-  state last_direction: int = 0
+  state last_direction: int = 0      // -1 means left, 0 means unknown and 1 means right.
 
   state lost_count: int = 0
   state has_seen_track: bool = false
 
   reaction(startup) ->
-      motors.left_power,
-      motors.right_power,
-      display.line0,
-      display.line1,
-      display.line2 {=
-
+  motors.left_power, motors.right_power, display.line0, display.line1, display.line2 {=
     lf_set(motors.left_power, 0.0f);
     lf_set(motors.right_power, 0.0f);
 
@@ -106,14 +98,7 @@ main reactor {
   =}
 
   reaction(calibration_done) ->
-      line.calibrate,
-      motors.left_power,
-      motors.right_power,
-      display.line0,
-      display.line1,
-      display.line2,
-      display.line3 {=
-
+  line.calibrate, motors.left_power, motors.right_power, display.line0, display.line1, display.line2, display.line3 {=
     lf_set(line.calibrate, false);
 
     self->calibrated = true;
@@ -131,12 +116,7 @@ main reactor {
   =}
 
   reaction(line.reflect) ->
-      motors.left_power,
-      motors.right_power,
-      display.line0,
-      display.line1,
-      display.line2 {=
-
+  motors.left_power, motors.right_power, display.line0, display.line1, display.line2 {=
     if (self->calibrated && !self->stopped) {
       float sensor0 = line.reflect->value[0];
       float sensor1 = line.reflect->value[1];

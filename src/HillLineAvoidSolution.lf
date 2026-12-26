@@ -18,16 +18,13 @@ main reactor {
   motors = new Motors()
   display = new Display()
 
-  // Continuously sample the line sensors.
-  timer sample(0, 100 ms)
+  timer sample(0, 100 ms)          // Continuously sample the line sensors.
 
   state calibration_count: int = 0
 
-  // 1 means turn right and -1 means turn left.
-  state turn_direction: int = 1
+  state turn_direction: int = 1    // 1 means turn right and -1 means turn left.
 
-  // Alternate the direction when the center detects an edge.
-  state center_direction: int = 1
+  state center_direction: int = 1  // Alternate the direction when the center detects an edge.
 
   reaction(sample) -> line.trigger {=
     lf_set(line.trigger, true);
@@ -36,14 +33,8 @@ main reactor {
   initial mode CALIBRATING {
     timer seconds(0, 1 s)
     timer calibration_done(10 s)
-
     reaction(startup) ->
-        motors.left_power,
-        motors.right_power,
-        display.line0,
-        display.line1,
-        display.line2 {=
-
+    motors.left_power, motors.right_power, display.line0, display.line1, display.line2 {=
       lf_set(motors.left_power, 0.0f);
       lf_set(motors.right_power, 0.0f);
 
@@ -69,15 +60,7 @@ main reactor {
     =}
 
     reaction(calibration_done) ->
-        line.calibrate,
-        reset(DRIVING),
-        motors.left_power,
-        motors.right_power,
-        display.line0,
-        display.line1,
-        display.line2,
-        display.line3 {=
-
+    line.calibrate, reset(DRIVING), motors.left_power, motors.right_power, display.line0, display.line1, display.line2, display.line3 {=
       lf_set(line.calibrate, false);
 
       lf_set(motors.left_power, 0.10f);
@@ -94,12 +77,7 @@ main reactor {
 
   mode DRIVING {
     reaction(line.reflect) ->
-        reset(BACKING),
-        motors.left_power,
-        motors.right_power,
-        display.line0,
-        display.line1 {=
-
+    reset(BACKING), motors.left_power, motors.right_power, display.line0, display.line1 {=
       bool left_edge =
           line.reflect->value[0] > DARK_THRESHOLD ||
           line.reflect->value[1] > DARK_THRESHOLD;
@@ -139,15 +117,9 @@ main reactor {
   }
 
   mode BACKING {
-    // Back up for half a second.
-    timer backing_done(500 ms)
-
+    timer backing_done(500 ms)  // Back up for half a second.
     reaction(backing_done) ->
-        reset(TURNING),
-        motors.left_power,
-        motors.right_power,
-        display.line0 {=
-
+    reset(TURNING), motors.left_power, motors.right_power, display.line0 {=
       if (self->turn_direction == 1) {
         // Turn right.
         lf_set(motors.left_power, 0.12f);
@@ -165,16 +137,9 @@ main reactor {
   }
 
   mode TURNING {
-    // Turn for approximately 650 milliseconds.
-    timer turning_done(650 ms)
-
+    timer turning_done(650 ms)  // Turn for approximately 650 milliseconds.
     reaction(turning_done) ->
-        reset(DRIVING),
-        motors.left_power,
-        motors.right_power,
-        display.line0,
-        display.line1 {=
-
+    reset(DRIVING), motors.left_power, motors.right_power, display.line0, display.line1 {=
       lf_set(motors.left_power, 0.10f);
       lf_set(motors.right_power, 0.10f);
 

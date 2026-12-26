@@ -17,23 +17,15 @@ main reactor {
   line = new Line()
   display = new Display()
 
-  // Read the line sensors every 100 milliseconds.
-  timer sample(0, 100 ms)
+  timer sample(0, 100 ms)      // Read the line sensors every 100 milliseconds.
 
-  // End calibration after 10 seconds.
-  timer end_calibration(10 s)
+  timer end_calibration(10 s)  // End calibration after 10 seconds.
 
-  // Update the countdown every second.
-  timer seconds(0, 1 s)
+  timer seconds(0, 1 s)        // Update the countdown every second.
 
-  // Number of completed calibration seconds.
-  state count: int = 0
+  state count: int = 0         // Number of completed calibration seconds.
 
-  reaction(startup) ->
-      display.line0,
-      display.line1,
-      display.line2 {=
-
+  reaction(startup) -> display.line0, display.line1, display.line2 {=
     lf_set(display.line0, "CALIBRATING");
     lf_set(display.line1, "Move over light");
     lf_set(display.line2, "and dark areas");
@@ -70,11 +62,7 @@ main reactor {
   =}
 
   // Check which sensors detect the dark edge.
-  reaction(line.reflect) ->
-      display.line0,
-      display.line1,
-      display.line2 {=
-
+  reaction(line.reflect) -> display.line0, display.line1, display.line2 {=
     bool left =
         line.reflect->value[0] > DARK_THRESHOLD ||
         line.reflect->value[1] > DARK_THRESHOLD;

@@ -1,4 +1,3 @@
-
 target C {
   platform: {
     name: "rp2040",
@@ -47,11 +46,7 @@ reactor Robot {
   =}
 
   initial mode DRIVING {
-
-    reaction(left, right) ->
-        reset(TURNING),
-        left_power, right_power, notify {=
-
+    reaction(left, right) -> reset(TURNING), left_power, right_power, notify {=
       if (!self->distance_initialized) {
         self->start_left = left->value;
         self->start_right = right->value;
@@ -79,10 +74,7 @@ reactor Robot {
       }
     =}
 
-    reaction(bump_left, bump_right) ->
-        reset(BACKING),
-        left_power, right_power, notify {=
-
+    reaction(bump_left, bump_right) -> reset(BACKING), left_power, right_power, notify {=
       self->avoid_direction =
           bump_left->is_present ? -1 : 1;
 
@@ -96,11 +88,7 @@ reactor Robot {
   }
 
   mode TURNING {
-
-    reaction(heading) ->
-        reset(DRIVING),
-        left_power, right_power, notify {=
-
+    reaction(heading) -> reset(DRIVING), left_power, right_power, notify {=
       if (!self->heading_initialized) {
         self->start_heading = heading->value;
         self->heading_initialized = true;
@@ -118,10 +106,7 @@ reactor Robot {
       }
     =}
 
-    reaction(bump_left, bump_right) ->
-        reset(BACKING),
-        left_power, right_power, notify {=
-
+    reaction(bump_left, bump_right) -> reset(BACKING), left_power, right_power, notify {=
       self->avoid_direction =
           bump_left->is_present ? -1 : 1;
 
@@ -135,11 +120,7 @@ reactor Robot {
   }
 
   mode BACKING {
-
-    reaction(left, right) ->
-        reset(AVOID_TURN),
-        left_power, right_power, notify {=
-
+    reaction(left, right) -> reset(AVOID_TURN), left_power, right_power, notify {=
       if (!self->distance_initialized) {
         self->start_left = left->value;
         self->start_right = right->value;
@@ -174,11 +155,7 @@ reactor Robot {
   }
 
   mode AVOID_TURN {
-
-    reaction(heading) ->
-        reset(DRIVING),
-        left_power, right_power, notify {=
-
+    reaction(heading) -> reset(DRIVING), left_power, right_power, notify {=
       if (!self->heading_initialized) {
         self->start_heading = heading->value;
         self->heading_initialized = true;
@@ -210,11 +187,6 @@ main reactor {
   bump = new Bump()
   display = new Display()
 
-  reaction(t) -> encoders.trigger, gyro.trigger {=
-    lf_set(encoders.trigger, true);
-    lf_set(gyro.trigger, true);
-  =}
-
   encoders.left -> robot.left
   encoders.right -> robot.right
   gyro.z -> robot.heading
@@ -226,4 +198,9 @@ main reactor {
   robot.right_power -> motors.right_power
 
   robot.notify -> display.line0
+
+  reaction(t) -> encoders.trigger, gyro.trigger {=
+    lf_set(encoders.trigger, true);
+    lf_set(gyro.trigger, true);
+  =}
 }

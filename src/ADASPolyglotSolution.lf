@@ -38,7 +38,8 @@ reactor Camera {
 
 @language(Python)
 reactor PedestrianDetector {
-  preamble {= import torch, torchvision.models.detection as detection
+  preamble {=
+    import torch, torchvision.models.detection as detection
   =}
 
   input frame
@@ -60,7 +61,6 @@ reactor PedestrianDetector {
   =}
 
   reaction(frame) -> trigger_brake {=
-    # TODO: Initialize the variables according to the system specification.
     score_threshold = 0.90
     road_region_left_fraction = 0.30
     road_region_right_fraction = 0.70
@@ -179,4 +179,3 @@ federated reactor at 172.20.10.5 {
 
   vision.trigger_brake -> braking.brake_assistant serializer "proto"
 }
-

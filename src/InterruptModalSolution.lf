@@ -52,7 +52,6 @@ reactor Counter {
 
   initial mode CountUp {
     timer tickUp(0, 500 msec)
-
     reaction(tickUp) -> count {=
       lf_set(count, self->value);
       self->value++;
@@ -65,7 +64,6 @@ reactor Counter {
 
   mode CountDown {
     timer tickDown(0, 1 sec)
-
     reaction(tickDown) -> count {=
       lf_set(count, self->value);
       self->value--;

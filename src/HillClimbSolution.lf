@@ -6,9 +6,7 @@ target C {
   single-threaded: true
 }
 
-import Line, Display, Encoders, Accelerometer,
-       GyroAngle, MotorsWithFeedback from <pololu-3pi-c>
-
+import Line, Display, Encoders, Accelerometer, GyroAngle, MotorsWithFeedback from <pololu-3pi-c>
 import Tilt from "lib/Tilt.lf"
 
 preamble {=
@@ -67,8 +65,7 @@ main reactor {
   tilt = new Tilt()
   motors = new MotorsWithFeedback()
 
-  // Sample all sensors every 50 milliseconds.
-  timer sample(0, 50 ms)
+  timer sample(0, 50 ms)         // Sample all sensors every 50 milliseconds.
 
   state calibration_count: int = 0
 
@@ -78,28 +75,20 @@ main reactor {
   state top_level_count: int = 0
   state bottom_level_count: int = 0
 
-  // 1 means turn right and -1 means turn left.
-  state turn_direction: int = 1
+  state turn_direction: int = 1  // 1 means turn right and -1 means turn left.
   state center_direction: int = 1
 
   state start_heading: float = 0
   state heading_initialized: bool = false
 
-  // Send encoder readings to the feedback controller.
-  encoders.left -> motors.left
+  encoders.left -> motors.left   // Send encoder readings to the feedback controller.
   encoders.right -> motors.right
 
-  // Convert accelerometer readings into pitch and roll.
-  accelerometer.x -> tilt.x
+  accelerometer.x -> tilt.x      // Convert accelerometer readings into pitch and roll.
   accelerometer.y -> tilt.y
   accelerometer.z -> tilt.z
 
-  reaction(sample) ->
-      line.trigger,
-      encoders.trigger,
-      accelerometer.trigger,
-      gyro.trigger {=
-
+  reaction(sample) -> line.trigger, encoders.trigger, accelerometer.trigger, gyro.trigger {=
     lf_set(line.trigger, true);
     lf_set(encoders.trigger, true);
     lf_set(accelerometer.trigger, true);
@@ -109,14 +98,8 @@ main reactor {
   initial mode CALIBRATING {
     timer calibration_seconds(0, 1 s)
     timer calibration_done(10 s)
-
     reaction(startup) ->
-        motors.left_speed,
-        motors.right_speed,
-        display.line0,
-        display.line1,
-        display.line2 {=
-
+    motors.left_speed, motors.right_speed, display.line0, display.line1, display.line2 {=
       lf_set(motors.left_speed, 0.0f);
       lf_set(motors.right_speed, 0.0f);
 
@@ -142,15 +125,7 @@ main reactor {
     =}
 
     reaction(calibration_done) ->
-        line.calibrate,
-        reset(CLIMBING),
-        motors.left_speed,
-        motors.right_speed,
-        display.line0,
-        display.line1,
-        display.line2,
-        display.line3 {=
-
+    line.calibrate, reset(CLIMBING), motors.left_speed, motors.right_speed, display.line0, display.line1, display.line2, display.line3 {=
       lf_set(line.calibrate, false);
 
       self->seen_up_slope = false;
@@ -177,13 +152,7 @@ main reactor {
 
   mode CLIMBING {
     reaction(tilt.pitch, tilt.roll) ->
-        reset(TOP_PAUSE),
-        motors.left_speed,
-        motors.right_speed,
-        display.line0,
-        display.line1,
-        display.line2 {=
-
+    reset(TOP_PAUSE), motors.left_speed, motors.right_speed, display.line0, display.line1, display.line2 {=
       float pitch_value = tilt.pitch->value;
       float roll_value = tilt.roll->value;
 
@@ -271,12 +240,7 @@ main reactor {
     =}
 
     reaction(line.reflect) ->
-        reset(BACKING_UP),
-        motors.left_speed,
-        motors.right_speed,
-        display.line0,
-        display.line1 {=
-
+    reset(BACKING_UP), motors.left_speed, motors.right_speed, display.line0, display.line1 {=
       bool left_edge =
           line.reflect->value[0] > DARK_THRESHOLD ||
           line.reflect->value[1] > DARK_THRESHOLD;
@@ -323,13 +287,8 @@ main reactor {
 
   mode BACKING_UP {
     timer backing_up_done(500 ms)
-
     reaction(backing_up_done) ->
-        reset(TURNING_UP),
-        motors.left_speed,
-        motors.right_speed,
-        display.line0 {=
-
+    reset(TURNING_UP), motors.left_speed, motors.right_speed, display.line0 {=
       if (self->turn_direction == 1) {
         lf_set(motors.left_speed, TURN_SPEED);
         lf_set(motors.right_speed, -TURN_SPEED);
@@ -346,13 +305,8 @@ main reactor {
 
   mode TURNING_UP {
     timer turning_up_done(650 ms)
-
     reaction(turning_up_done) ->
-        reset(CLIMBING),
-        motors.left_speed,
-        motors.right_speed,
-        display.line0 {=
-
+    reset(CLIMBING), motors.left_speed, motors.right_speed, display.line0 {=
       lf_set(
           motors.left_speed,
           CLIMB_SPEED + LEFT_MOTOR_TRIM
@@ -370,14 +324,8 @@ main reactor {
 
   mode TOP_PAUSE {
     timer top_pause_done(500 ms)
-
     reaction(top_pause_done) ->
-        reset(TURNING_AROUND),
-        motors.left_speed,
-        motors.right_speed,
-        display.line0,
-        display.line1 {=
-
+    reset(TURNING_AROUND), motors.left_speed, motors.right_speed, display.line0, display.line1 {=
       self->heading_initialized = false;
 
       lf_set(motors.left_speed, -TURN_SPEED);
@@ -392,12 +340,7 @@ main reactor {
 
   mode TURNING_AROUND {
     reaction(gyro.z) ->
-        reset(DESCENDING),
-        motors.left_speed,
-        motors.right_speed,
-        display.line0,
-        display.line1 {=
-
+    reset(DESCENDING), motors.left_speed, motors.right_speed, display.line0, display.line1 {=
       if (!self->heading_initialized) {
         self->start_heading = gyro.z->value;
         self->heading_initialized = true;
@@ -441,13 +384,7 @@ main reactor {
 
   mode DESCENDING {
     reaction(tilt.pitch, tilt.roll) ->
-        reset(STOPPED),
-        motors.left_speed,
-        motors.right_speed,
-        display.line0,
-        display.line1,
-        display.line2 {=
-
+    reset(STOPPED), motors.left_speed, motors.right_speed, display.line0, display.line1, display.line2 {=
       float pitch_value = tilt.pitch->value;
       float roll_value = tilt.roll->value;
 
@@ -535,12 +472,7 @@ main reactor {
     =}
 
     reaction(line.reflect) ->
-        reset(BACKING_DOWN),
-        motors.left_speed,
-        motors.right_speed,
-        display.line0,
-        display.line1 {=
-
+    reset(BACKING_DOWN), motors.left_speed, motors.right_speed, display.line0, display.line1 {=
       bool left_edge =
           line.reflect->value[0] > DARK_THRESHOLD ||
           line.reflect->value[1] > DARK_THRESHOLD;
@@ -587,13 +519,8 @@ main reactor {
 
   mode BACKING_DOWN {
     timer backing_down_done(500 ms)
-
     reaction(backing_down_done) ->
-        reset(TURNING_DOWN),
-        motors.left_speed,
-        motors.right_speed,
-        display.line0 {=
-
+    reset(TURNING_DOWN), motors.left_speed, motors.right_speed, display.line0 {=
       if (self->turn_direction == 1) {
         lf_set(motors.left_speed, TURN_SPEED);
         lf_set(motors.right_speed, -TURN_SPEED);
@@ -610,13 +537,8 @@ main reactor {
 
   mode TURNING_DOWN {
     timer turning_down_done(650 ms)
-
     reaction(turning_down_done) ->
-        reset(DESCENDING),
-        motors.left_speed,
-        motors.right_speed,
-        display.line0 {=
-
+    reset(DESCENDING), motors.left_speed, motors.right_speed, display.line0 {=
       lf_set(
           motors.left_speed,
           DESCEND_SPEED + LEFT_MOTOR_TRIM
@@ -634,11 +556,7 @@ main reactor {
 
   mode STOPPED {
     timer stopped_hold(0, 100 ms)
-
-    reaction(stopped_hold) ->
-        motors.left_speed,
-        motors.right_speed {=
-
+    reaction(stopped_hold) -> motors.left_speed, motors.right_speed {=
       lf_set(motors.left_speed, 0.0f);
       lf_set(motors.right_speed, 0.0f);
     =}

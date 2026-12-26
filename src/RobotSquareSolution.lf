@@ -1,4 +1,3 @@
-
 target C {
   platform: {
     name: "rp2040",
@@ -31,17 +30,13 @@ reactor Robot {
   state heading_initialized: bool = false
 
   initial mode DRIVING {
-
     reaction(startup) -> left_power, right_power, notify {=
       lf_set(left_power, 0.1f);
       lf_set(right_power, 0.1f);
       lf_set(notify, "DRIVING");
     =}
 
-    reaction(left, right) ->
-        reset(TURNING),
-        left_power, right_power, notify {=
-
+    reaction(left, right) -> reset(TURNING), left_power, right_power, notify {=
       if (!self->distance_initialized) {
         self->start_left = left->value;
         self->start_right = right->value;
@@ -74,11 +69,7 @@ reactor Robot {
   }
 
   mode TURNING {
-
-    reaction(heading) ->
-        reset(DRIVING),
-        left_power, right_power, notify {=
-
+    reaction(heading) -> reset(DRIVING), left_power, right_power, notify {=
       if (!self->heading_initialized) {
         self->start_heading = heading->value;
         self->heading_initialized = true;
@@ -109,11 +100,6 @@ main reactor {
   gyro = new GyroAngle()
   display = new Display()
 
-  reaction(t) -> encoders.trigger, gyro.trigger {=
-    lf_set(encoders.trigger, true);
-    lf_set(gyro.trigger, true);
-  =}
-
   encoders.left -> robot.left
   encoders.right -> robot.right
   gyro.z -> robot.heading
@@ -122,4 +108,9 @@ main reactor {
   robot.right_power -> motors.right_power
 
   robot.notify -> display.line0
+
+  reaction(t) -> encoders.trigger, gyro.trigger {=
+    lf_set(encoders.trigger, true);
+    lf_set(gyro.trigger, true);
+  =}
 }

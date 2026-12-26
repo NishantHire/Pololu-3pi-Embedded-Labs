@@ -11,7 +11,7 @@ preamble {=
 =}
 
 reactor LED {
-  input set: bool;
+  input set: bool
 
   reaction(startup) {=
     gpio_init(PICO_DEFAULT_LED_PIN);

@@ -29,21 +29,21 @@ main reactor {
   =}
 
   reaction(t) {=
-  self->led_on = !self->led_on;
-  printf("LED State: %d\n", self->led_on);
+    self->led_on = !self->led_on;
+    printf("LED State: %d\n", self->led_on);
 
-  uint32_t mask = 1ul << PICO_DEFAULT_LED_PIN;
+    uint32_t mask = 1ul << PICO_DEFAULT_LED_PIN;
 
-  volatile uint32_t* gpio_set =
-      (volatile uint32_t*) 0xd0000014;
+    volatile uint32_t* gpio_set =
+        (volatile uint32_t*) 0xd0000014;
 
-  volatile uint32_t* gpio_clr =
-      (volatile uint32_t*) 0xd0000018;
+    volatile uint32_t* gpio_clr =
+        (volatile uint32_t*) 0xd0000018;
 
-  if (self->led_on) {
-    *gpio_clr = mask;
-  } else {
-    *gpio_set = mask;
-  }
-=}
+    if (self->led_on) {
+      *gpio_clr = mask;
+    } else {
+      *gpio_set = mask;
+    }
+  =}
 }
