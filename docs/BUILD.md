@@ -21,7 +21,7 @@ The committed `shell.nix` sets `PICO_SDK_PATH`, initializes dependencies, and in
 
 **LF is installed separately:** its package entries are commented out in `shell.nix`. Follow the [official prerequisites](https://www.lf-lang.org/embedded-lab/Prerequisites.html), or use the working compiler from your course environment.
 
-Record actual tool versions:
+Check your tool versions:
 
 ```bash
 lfc --version
@@ -30,7 +30,7 @@ cmake --version
 make doctor
 ```
 
-For an unsupported-system error on Apple Silicon, consult [upstream troubleshooting](https://www.lf-lang.org/embedded-lab/GettingStarted.html). Do not replace a working environment or update the lockfile just for this documentation change.
+For an unsupported-system error on Apple Silicon, consult [upstream troubleshooting](https://www.lf-lang.org/embedded-lab/GettingStarted.html).
 
 Host numerical tests also need Python 3 and a host C compiler. On macOS, the latter normally comes from Xcode Command Line Tools and is distinct from the ARM cross-compiler.
 
@@ -46,7 +46,7 @@ make build-all
 
 The direct equivalent is `lfc src/ToolsBlinkSolution.lf`. The compiler normally writes artifacts such as `bin/ToolsBlinkSolution.elf` and `.uf2`; confirm paths in its output. `build-all` stops on the first error.
 
-## Flash deliberately
+## Load a program onto the robot
 
 Enter Pololu BOOTSEL by holding **B**, pressing and releasing **RESET**, then releasing **B**. Verify the artifact exists, then load:
 
@@ -58,12 +58,11 @@ picotool load -x bin/ToolsBlinkSolution.elf
 
 For serial output, identify the robot's current device path and connect with a terminal such as `screen` at 115200 baud. Device names vary.
 
-## File handling
+## Files
 
-- Source and custom reactors belong in `src/` and `src/lib/`.
-- `include/` is generated and removed by the existing cleanup target; do not place custom source there.
-- Generated output, SDK downloads, emulator output, and local credentials should not be added as normal project files.
-- The Nix lockfile used for the successful Mac build is committed. Review future lockfile changes before committing them; recorded versions and validation limits are in [Validation](VALIDATION.md).
+- Programs are in `src/`, and shared reactors are in `src/lib/`.
+- `include/` is generated, so don't put your own code there.
+- The tool versions I used are in the [testing notes](VALIDATION.md).
 
 ## References
 

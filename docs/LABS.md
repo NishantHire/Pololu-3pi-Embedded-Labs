@@ -1,6 +1,6 @@
 # Lab catalog
 
-Earlier exercises are grouped by topic. Labs 7 and 8 are listed by their course numbers.
+The earlier labs are grouped by topic. Labs 7 and 8 use their course numbers.
 
 ## Timers and reusable reactors
 
@@ -43,7 +43,7 @@ This is an accelerometer-based estimate, not a fused attitude estimator; acceler
 | [RobotSquareSolution](../src/RobotSquareSolution.lf) | Alternates 0.5 m segments and nominal 90-degree turns; continues cycling rather than stopping after four sides |
 | [RobotAvoidSolution](../src/RobotAvoidSolution.lf) | Adds bump-triggered 0.10 m reverse travel and nominal 45-degree avoidance turns |
 
-These constants are setpoints, not measurements of achieved accuracy.
+These are target values. I haven't measured how accurate the robot is.
 
 ## Hill climbing
 
@@ -63,7 +63,7 @@ The integrated controller has ten modes: `CALIBRATING`, `CLIMBING`, `BACKING_UP`
 - Requested climb/descent speeds: 0.10/0.08 m/s. These are controller setpoints.
 - Roll gain: 0.0005; correction is clamped to +/-0.01.
 - Backing: 500 ms; edge-recovery turn: 650 ms; top pause: 500 ms.
-- Turnaround threshold: **160 degrees**, although the display says `TURNING 180`. This is a tuning parameter, not proof of an exact measured 180-degree turn.
+- Turnaround threshold: **160 degrees**, although the display says `TURNING 180`. I tuned this by hand, so it isn't a measured 180-degree turn.
 - Both motor-trim constants are currently zero.
 
 Motion can begin automatically after calibration. Use a controlled test surface and a way to stop and catch the robot.
@@ -76,7 +76,7 @@ Motion can begin automatically after calibration. Use a controlled test surface 
 make build APP=TrackFollowSolution
 ```
 
-Follow the [firmware loading instructions](BUILD.md#flash-deliberately) to run it on the Pololu. Position the robot on a controlled test surface before calibration ends, since motion starts automatically.
+Follow the [firmware loading instructions](BUILD.md#load-a-program-onto-the-robot) to run it on the Pololu. Position the robot on a controlled test surface before calibration ends, since motion starts automatically.
 
 ## Lab 8 Federated ADAS
 
