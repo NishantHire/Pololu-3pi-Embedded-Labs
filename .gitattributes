@@ -1,0 +1,4 @@
+# GitHub doesn't recognize Lingua Franca. These programs use the C target, so count them as C.
+*.lf linguist-language=C linguist-detectable
+# Emulator that came with the template
+test/** linguist-vendored
